@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة التقارير - قسم التنفيذ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; direction: rtl; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white; padding: 20px; border-radius: 15px; margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .logo-area { display: flex; align-items: center; gap: 20px; }
+        .logo-area img { height: 80px; width: auto; border-radius: 15px; background: white; padding: 5px; }
+        .badge { background: #ff9800; padding: 8px 15px; border-radius: 20px; font-size: 14px; }
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+        .print-btn { background: #28a745; padding: 10px 20px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; }
+        .time-btn { background: #17a2b8; padding: 10px 20px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; }
+        .personal-tasks-btn { background: #6f42c1; padding: 10px 20px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; }
+        .summary-btn { background: #fd7e14; padding: 10px 20px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; }
+        .appointment-btn { background: #e83e8c; padding: 10px 20px; border: none; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; }
+        button { transition: all 0.3s ease; cursor: pointer; }
+        button:hover { transform: translateY(-2px); opacity: 0.9; }
+        
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { background: white; border: none; padding: 12px 25px; border-radius: 10px; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+        .tab-btn.active { background: #1e3c72; color: white; }
+        
+        .tab-content { display: none; background: white; border-radius: 15px; padding: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-top: 20px; }
+        .tab-content.active { display: block; }
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 14px; }
+        .btn-danger { background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .btn-warning { background: #ffc107; color: #333; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .btn-success { background: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        
+        .table-responsive { overflow-x: auto; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 12px; text-align: right; border: 1px solid #dee2e6; }
+        th { background: #1e3c72; color: white; font-weight: bold; }
+        tr:hover { background: #f8f9fa; }
+        
+        /* تنبيهات جميلة */
+        .toast-notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: white;
+            border-radius: 15px;
+            padding: 15px 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 10000;
+            animation: slideInRight 0.5s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 280px;
+            border-right: 5px solid;
+            cursor: pointer;
+        }
+        .toast-notification.success { border-right-color: #28a745; }
+        .toast-notification.warning { border-right-color: #ffc107; }
+        .toast-notification.error { border-right-color: #dc3545; }
+        .toast-notification.info { border-right-color: #17a2b8; }
+        .toast-icon { font-size: 30px; }
+        .toast-content { flex: 1; }
+        .toast-title { font-weight: bold; margin-bottom: 5px; }
+        .toast-message { font-size: 13px; color: #666; }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 10001;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            animation: bounce 0.3s ease;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #fd7e14;
+        }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #dc3545;
+        }
+        
+        .task-item {
+            background: #f8f9fa;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-right: 4px solid #6f42c1;
+        }
+        .task-text { flex: 1; margin-left: 10px; }
+        .task-completed { text-decoration: line-through; color: #888; opacity: 0.7; }
+        .category-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 15px;
+            font-size: 11px;
+            margin-right: 10px;
+        }
+        .work-cat { background: #1e3c72; color: white; }
+        .personal-cat { background: #6f42c1; color: white; }
+        .urgent-cat { background: #dc3545; color: white; }
+        
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .summary-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .summary-card .number { font-size: 28px; font-weight: bold; }
+        
+        .appointment-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .appointment-past {
+            background: #e9ecef;
+            border-right: 4px solid #6c757d;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+        }
+        
+        .form-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border: 1px solid #e0e0e0;
+        }
+        .form-card h3 {
+            color: #1e3c72;
+            margin-bottom: 15px;
+            border-right: 4px solid #1e3c72;
+            padding-right: 10px;
+        }
+        
+        .print-range { background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap; }
+        .signature { margin-top: 20px; text-align: left; padding-top: 15px; border-top: 1px solid #ddd; }
+        .conclusion { background: #f0f2f5; padding: 20px; border-radius: 10px; margin: 20px 0; text-align: center; }
+        .additional-commitment { background: #e8f0fe; padding: 15px; border-radius: 10px; margin: 20px 0; border-right: 4px solid #ff9800; }
+        
+        @media (max-width: 768px) {
+            .header { flex-direction: column; text-align: center; gap: 15px; }
+            .btn-group { justify-content: center; }
+            th, td { font-size: 12px; padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo-area">
+                <img src="logo.png" alt="شعار الشركة" onerror="this.src='https://via.placeholder.com/80x80?text=LOGO'">
+                <div>
+                    <h1>📊 نظام إدارة التقارير - قسم التنفيذ</h1>
+                    <p>إدارة المهام والعملاء والمواعيد | الاستشارات المحاسبية</p>
+                </div>
+            </div>
+            <div>
+                <div class="badge">🎯 أديب ألسروري - استشاري تنفيذ</div>
+                <div class="btn-group" style="margin-top: 10px;">
+                    <button class="print-btn" onclick="printReport()">🖨️ طباعة التقرير</button>
+                    <button class="time-btn" onclick="openTimeModal()">⏰ تسجيل الحضور</button>
+                    <button class="personal-tasks-btn" onclick="openPersonalTasksModal()">✅ مهامي الشخصية</button>
+                    <button class="summary-btn" onclick="openSummaryModal()">📊 ملخص وتقرير</button>
+                    <button class="appointment-btn" onclick="openAppointmentTab()">📅 تسجيل موعد</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="print-range">
+            <div class="form-group"><label>📅 من تاريخ</label><input type="date" id="printStartDate"></div>
+            <div class="form-group"><label>📅 إلى تاريخ</label><input type="date" id="printEndDate"></div>
+            <button class="print-btn" onclick="printReport()">🖨️ طباعة حسب الفترة</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('clients')">👥 إدارة العملاء</button>
+            <button class="tab-btn" onclick="switchTab('tasks')">📋 المهام</button>
+            <button class="tab-btn" onclick="switchTab('weeklyPlan')">📅 الخطة الأسبوعية</button>
+            <button class="tab-btn" onclick="switchTab('suggestions')">💡 مقترحات</button>
+            <button class="tab-btn" onclick="switchTab('appointments')">📅 المواعيد</button>
+        </div>
+
+        <!-- تبويب العملاء -->
+        <div id="clients" class="tab-content active">
+            <div class="form-card">
+                <h3>➕ إضافة عميل جديد</h3>
+                <form id="clientForm">
+                    <div class="form-group"><label>اسم العميل *</label><input type="text" id="clientName" required placeholder="مثال: شركة النخبة"></div>
+                    <div class="form-group"><label>نوع النشاط</label><input type="text" id="clientType" placeholder="مفروشات - مستشفى - أحذية"></div>
+                    <div class="form-group"><label>رقم التواصل</label><input type="text" id="clientPhone" placeholder="05XXXXXXXX"></div>
+                    <div class="form-group"><label>العنوان</label><input type="text" id="clientAddress" placeholder="المدينة - المنطقة"></div>
+                    <button type="submit" class="btn-success">➕ إضافة عميل</button>
+                </form>
+            </div>
+            <h3>📋 قائمة العملاء</h3>
+            <div class="table-responsive">
+                <table id="clientsTable">
+                    <thead><tr><th>#</th><th>اسم العميل</th><th>نوع النشاط</th><th>رقم التواصل</th><th>العنوان</th><th>إجراءات</th></tr></thead>
+                    <tbody id="clientsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- تبويب المهام -->
+        <div id="tasks" class="tab-content">
+            <div class="form-card">
+                <h3>➕ إضافة مهمة جديدة</h3>
+                <form id="taskForm">
+                    <div class="form-group"><label>العميل</label><select id="taskClient" required><option value="">-- اختر عميل أولاً --</option></select></div>
+                    <div class="form-group"><label>تاريخ المهمة</label><input type="date" id="taskDate" required></div>
+                    <div class="form-group"><label>الحالة</label><select id="taskStatus"><option value="progress">🔄 قيد التنفيذ</option><option value="completed">✅ مكتملة</option><option value="delayed">⏳ مؤجلة</option></select></div>
+                    <div class="form-group"><label>نسبة الإنجاز (%)</label><input type="number" id="taskProgress" min="0" max="100" value="0"></div>
+                    <div class="form-group"><label>الملاحظة</label><textarea id="taskNote" rows="2"></textarea></div>
+                    <button type="submit" class="btn-success">➕ إضافة مهمة</button>
+                </form>
+            </div>
+            <h3>📋 قائمة المهام</h3>
+            <div class="table-responsive">
+                <table id="tasksTable">
+                    <thead><tr><th>#</th><th>العميل</th><th>التاريخ</th><th>الحالة</th><th>نسبة الإنجاز</th><th>الملاحظة</th><th>إجراءات</th></tr></thead>
+                    <tbody id="tasksBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- تبويب الخطة الأسبوعية -->
+        <div id="weeklyPlan" class="tab-content">
+            <div class="form-card">
+                <h3>➕ إضافة التزام اسبوعي</h3>
+                <form id="weeklyPlanForm">
+                    <div class="form-group"><label>اليوم</label><select id="planDay"><option>السبت</option><option>الأحد</option><option>الاثنين</option><option>الثلاثاء</option><option>الأربعاء</option><option>الخميس</option></select></div>
+                    <div class="form-group"><label>العميل</label><select id="planClient"><option value="">-- اختر عميل --</option></select></div>
+                    <div class="form-group"><label>الفترة</label><select id="planPeriod"><option>صباحية</option><option>مسائية</option><option>صباحية + مسائية</option></select></div>
+                    <div class="form-group"><label>طبيعة المهمة</label><textarea id="planTask" rows="2" required></textarea></div>
+                    <button type="submit" class="btn-success">➕ إضافة التزام</button>
+                </form>
+            </div>
+            <h3>📅 التزامات الأسبوع</h3>
+            <div class="table-responsive">
+                <table id="weeklyPlanTable">
+                    <thead><tr><th>#</th><th>اليوم</th><th>العميل</th><th>الفترة</th><th>المهمة</th><th>إجراءات</th></tr></thead>
+                    <tbody id="weeklyPlanBody"></tbody>
+                </table>
+            </div>
+            <div class="additional-commitment">
+                <h4>⏰ التزام إضافي:</h4>
+                <p>✅ الحضور الإداري يوم الخميس القادم الساعة 9 صباحًا (الاجتماع الدوري).</p>
+            </div>
+        </div>
+
+        <!-- تبويب المقترحات -->
+        <div id="suggestions" class="tab-content">
+            <div class="form-card">
+                <h3>💡 إضافة مقترح تطوير</h3>
+                <form id="suggestionForm">
+                    <div class="form-group"><label>المقترح</label><textarea id="newSuggestion" rows="3" required></textarea></div>
+                    <button type="submit" class="btn-success">➕ إضافة مقترح</button>
+                </form>
+            </div>
+            <h3>📋 قائمة المقترحات</h3>
+            <div class="table-responsive">
+                <table id="suggestionsTable">
+                    <thead><tr><th>#</th><th>المقترح</th><th>تاريخ الإضافة</th><th>إجراءات</th></tr></thead>
+                    <tbody id="suggestionsBody"></tbody>
+                </table>
+            </div>
+            <div class="conclusion">
+                <p><strong>🔚 خاتمة</strong></p>
+                <p>أنا جاهز تمامًا للمناقشة يوم الخميس (اليوم)، وأتطلع إلى سماع ملاحظاتكم وتوجيهاتكم لتحسين الأداء وتحقيق نتائج استثنائية للعملاء وللقسم.</p>
+                <div class="signature"><strong>مع خالص الاحترام</strong><br><br><strong>أديب ألسروري</strong><br>استشاري تنفيذ أنظمة محاسبية<br>قسم الاستشارات والتنفيذ</div>
+            </div>
+        </div>
+
+        <!-- تبويب المواعيد -->
+        <div id="appointments" class="tab-content">
+            <div class="form-card">
+                <h3>📅 تسجيل موعد جديد</h3>
+                <form id="appointmentForm">
+                    <div class="form-group"><label>🏷️ عنوان الموعد *</label><input type="text" id="appointmentTitle" required placeholder="مثال: اجتماع مع شركة النخبة"></div>
+                    <div class="form-group"><label>📅 التاريخ *</label><input type="date" id="appointmentDate" required></div>
+                    <div class="form-group"><label>🕐 الوقت *</label><input type="time" id="appointmentTime" required></div>
+                    <div class="form-group"><label>👤 العميل</label><select id="appointmentClient"><option value="">بدون عميل</option></select></div>
+                    <div class="form-group"><label>📝 تفاصيل إضافية</label><textarea id="appointmentDetails" rows="2" placeholder="معلومات إضافية عن الموعد..."></textarea></div>
+                    <div class="form-group">
+                        <label>🔔 تذكير قبل الموعد</label>
+                        <select id="reminderMinutes">
+                            <option value="0">بدون تذكير</option>
+                            <option value="5">5 دقائق</option>
+                            <option value="15">15 دقيقة</option>
+                            <option value="30" selected>30 دقيقة</option>
+                            <option value="60">ساعة</option>
+                            <option value="120">ساعتين</option>
+                            <option value="1440">يوم</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-success" style="background:#e83e8c; padding:12px 25px; font-size:16px;">✅ تسجيل الموعد</button>
+                </form>
+            </div>
+            <h3>📋 المواعيد القادمة</h3>
+            <div id="appointmentsList"></div>
+        </div>
+    </div>
+
+    <!-- نافذة تسجيل الحضور -->
+    <div id="timeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2>⏰ تسجيل الحضور والانصراف</h2><button class="close-modal" onclick="closeTimeModal()">✖</button></div>
+            <div><h3>📅 اليوم: <span id="currentDate"></span></h3></div>
+            <div style="display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap;">
+                <button onclick="checkIn()" style="background:#28a745;padding:12px 25px;">✅ تسجيل دخول</button>
+                <button onclick="checkOut()" style="background:#dc3545;padding:12px 25px;">❌ تسجيل خروج</button>
+                <button onclick="addBreak()" style="background:#ffc107;color:#333;padding:12px 25px;">☕ استراحة</button>
+            </div>
+            <h4>سجل اليوم</h4>
+            <div id="timeRecordsList" style="max-height: 200px; overflow-y: auto;"></div>
+            <div style="margin-top:20px;padding-top:10px;border-top:1px solid #ddd">
+                <p>📊 ساعات العمل اليوم: <strong id="todayHours">0</strong> ساعة</p>
+                <p>📊 ساعات العمل هذا الأسبوع: <strong id="weekHours">0</strong> ساعة</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة المهام الشخصية -->
+    <div id="personalTasksModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h2>✅ مهامي الشخصية</h2><button class="close-modal" onclick="closePersonalTasksModal()">✖</button></div>
+            <div class="form-card">
+                <h3>➕ إضافة مهمة جديدة</h3>
+                <div class="form-group"><label>المهمة</label><input type="text" id="newPersonalTask" placeholder="مثال: مراجعة البريد"></div>
+                <div class="form-group"><label>التصنيف</label><select id="taskCategory"><option value="work">💼 عمل</option><option value="personal">🏠 شخصي</option><option value="urgent">⚠️ عاجل</option></select></div>
+                <div class="form-group"><label>تاريخ الاستحقاق</label><input type="date" id="taskDueDate"></div>
+                <button onclick="addPersonalTask()" style="background:#6f42c1">➕ إضافة مهمة</button>
+            </div>
+            <h3>📋 قائمة المهام</h3>
+            <div id="personalTasksList"></div>
+            <div style="margin-top:20px;padding-top:10px;border-top:1px solid #ddd">
+                <p>✅ المهام المكتملة: <strong id="completedTasksCount">0</strong> | 🔄 المهام الجارية: <strong id="pendingTasksCount">0</strong></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الملخص والتقرير -->
+    <div id="summaryModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header"><h2>📊 ملخص وتقرير شامل</h2><button class="close-modal" onclick="closeSummaryModal()">✖</button></div>
+            <h3>📋 ملخص المهام</h3>
+            <div class="summary-stats" id="taskSummary"></div>
+            <h3>⏰ ملخص الحضور</h3>
+            <div class="summary-stats" id="attendanceSummary"></div>
+            <h3>📊 تقرير الإنجاز التفصيلي</h3>
+            <div class="table-responsive">
+                <table style="width:100%">
+                    <thead><tr><th>العميل</th><th>المهمة</th><th>التاريخ</th><th>الحالة</th><th>نسبة الإنجاز</th></tr></thead>
+                    <tbody id="summaryTasksBody"></tbody>
+                </table>
+            </div>
+            <div style="margin-top:20px; text-align:center;">
+                <button onclick="printSummary()" class="print-btn" style="background:#28a745">🖨️ طباعة الملخص</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ البيانات ============
+        let clients = [];
+        let tasks = [];
+        let weeklyPlan = [];
+        let suggestions = [];
+        let timeRecords = [];
+        let personalTasks = [];
+        let appointments = [];
+
+        // ============ دوال التنبيهات ============
+        function playBeep() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.frequency.value = 880;
+                gainNode.gain.value = 0.3;
+                oscillator.start();
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.8);
+                oscillator.stop(audioCtx.currentTime + 0.5);
+            } catch(e) { console.log("صوت غير مدعوم"); }
+        }
+
+        function showToast(title, message, type = 'success', withSound = true) {
+            if (withSound) playBeep();
+            
+            const toast = document.createElement('div');
+            toast.className = `toast-notification ${type}`;
+            
+            let icon = '✅';
+            if (type === 'success') icon = '✅';
+            else if (type === 'warning') icon = '⚠️';
+            else if (type === 'error') icon = '❌';
+            else if (type === 'info') icon = 'ℹ️';
+            
+            toast.innerHTML = `
+                <div class="toast-icon">${icon}</div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+            `;
+            
+            toast.onclick = () => toast.remove();
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        // حفظ وتحميل البيانات
+        function loadData() {
+            try {
+                if (localStorage.getItem('clients')) clients = JSON.parse(localStorage.getItem('clients'));
+                if (localStorage.getItem('tasks')) tasks = JSON.parse(localStorage.getItem('tasks'));
+                if (localStorage.getItem('weeklyPlan')) weeklyPlan = JSON.parse(localStorage.getItem('weeklyPlan'));
+                if (localStorage.getItem('suggestions')) suggestions = JSON.parse(localStorage.getItem('suggestions'));
+                if (localStorage.getItem('timeRecords')) timeRecords = JSON.parse(localStorage.getItem('timeRecords'));
+                if (localStorage.getItem('personalTasks')) personalTasks = JSON.parse(localStorage.getItem('personalTasks'));
+                if (localStorage.getItem('appointments')) appointments = JSON.parse(localStorage.getItem('appointments'));
+            } catch(e) { console.log("خطأ في التحميل"); }
+            
+            checkReminders();
+            setInterval(checkReminders, 30000);
+        }
+
+        function saveData() {
+            localStorage.setItem('clients', JSON.stringify(clients));
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+            localStorage.setItem('weeklyPlan', JSON.stringify(weeklyPlan));
+            localStorage.setItem('suggestions', JSON.stringify(suggestions));
+            localStorage.setItem('timeRecords', JSON.stringify(timeRecords));
+            localStorage.setItem('personalTasks', JSON.stringify(personalTasks));
+            localStorage.setItem('appointments', JSON.stringify(appointments));
+        }
+
+        // التحقق من التذكيرات
+        function checkReminders() {
+            const now = new Date();
+            appointments.forEach(app => {
+                if (!app.notified && app.reminderMinutes > 0) {
+                    const appDate = new Date(`${app.date}T${app.time}`);
+                    const minutesLeft = (appDate - now) / (1000 * 60);
+                    if (minutesLeft <= app.reminderMinutes && minutesLeft > 0) {
+                        showToast('🔔 تذكير بموعد', `${app.title} - بعد ${Math.round(minutesLeft)} دقيقة`, 'info', true);
+                        app.notified = true;
+                        saveData();
+                    }
+                }
+            });
+        }
+
+        // عرض العملاء
+        function displayClients() {
+            const tbody = document.getElementById('clientsBody');
+            if (!tbody) return;
+            if (clients.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">📭 لا يوجد عملاء</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            clients.forEach((c, i) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${i+1}</td>
+                        <td><strong>${c.name}</strong></td>
+                        <td>${c.type || '-'}</td>
+                        <td>${c.phone || '-'}</td>
+                        <td>${c.address || '-'}</td>
+                        <td><button class="btn-warning" onclick="editClient(${c.id})">✏️ تعديل</button> <button class="btn-danger" onclick="deleteClient(${c.id})">🗑️ حذف</button></td>
+                    </tr>
+                `;
+            });
+            
+            ['taskClient', 'planClient', 'appointmentClient'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (sel) {
+                    sel.innerHTML = '<option value="">-- اختر عميل --</option>';
+                    clients.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.name}</option>`);
+                }
+            });
+        }
+
+        // عرض المهام
+        function displayTasks() {
+            const tbody = document.getElementById('tasksBody');
+            if (!tbody) return;
+            if (tasks.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">📭 لا توجد مهام</td></tr>'; return; }
+            tbody.innerHTML = '';
+            tasks.forEach((t, i) => {
+                const statusText = t.status === 'completed' ? '✅ مكتملة' : (t.status === 'progress' ? '🔄 قيد التنفيذ' : '⏳ مؤجلة');
+                tbody.innerHTML += `<tr><td>${i+1}</td><td>${t.client}</td><td>${t.date}</td><td>${statusText}</td><td>${t.progress}%</td><td>${t.note || '-'}</td><td><button class="btn-warning" onclick="editTask(${t.id})">✏️</button> <button class="btn-danger" onclick="deleteTask(${t.id})">🗑️</button></td></tr>`;
+            });
+        }
+
+        // عرض الخطة الأسبوعية
+        function displayWeeklyPlan() {
+            const tbody = document.getElementById('weeklyPlanBody');
+            if (!tbody) return;
+            if (weeklyPlan.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">📭 لا توجد التزامات</td></tr>'; return; }
+            tbody.innerHTML = '';
+            weeklyPlan.forEach((p, i) => {
+                tbody.innerHTML += `<tr><td>${i+1}</td><td>${p.day}</td><td>${p.client}</td><td>${p.period}</td><td>${p.task}</td><td><button class="btn-warning" onclick="editWeeklyPlan(${i})">✏️</button> <button class="btn-danger" onclick="deleteWeeklyPlan(${i})">🗑️</button></td></tr>`;
+            });
+        }
+
+        // عرض المقترحات
+        function displaySuggestions() {
+            const tbody = document.getElementById('suggestionsBody');
+            if (!tbody) return;
+            if (suggestions.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">📭 لا توجد مقترحات</td></tr>'; return; }
+            tbody.innerHTML = '';
+            suggestions.forEach((s, i) => {
+                tbody.innerHTML += `<tr><td>${i+1}</td><td>${s.text}</td><td>${s.date}</td><td><button class="btn-warning" onclick="editSuggestion(${i})">✏️</button> <button class="btn-danger" onclick="deleteSuggestion(${i})">🗑️</button></td></tr>`;
+            });
+        }
+
+        // ============ دوال المواعيد (تم إصلاحها) ============
+        function openAppointmentTab() {
+            switchTab('appointments');
+            showToast('📅 صفحة المواعيد', 'يمكنك تسجيل موعد جديد', 'info', false);
+        }
+        
+        function addAppointment(title, date, time, clientId, details, reminderMinutes) {
+            const client = clients.find(c => c.id == clientId);
+            const newAppointment = {
+                id: Date.now(),
+                title: title,
+                date: date,
+                time: time,
+                clientId: clientId,
+                clientName: client ? client.name : 'بدون عميل',
+                details: details || '',
+                reminderMinutes: parseInt(reminderMinutes),
+                notified: false,
+                createdAt: new Date().toISOString()
+            };
+            appointments.push(newAppointment);
+            saveData();
+            displayAppointments();
+            showToast('✅ تم تسجيل الموعد', `${title} - ${date} الساعة ${time}`, 'success', true);
+            return true;
+        }
+
+        function deleteAppointment(id) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذا الموعد؟')) {
+                appointments = appointments.filter(a => a.id !== id);
+                saveData();
+                displayAppointments();
+                showToast('🗑️ تم الحذف', 'تم حذف الموعد', 'warning', false);
+            }
+        }
+
+        function displayAppointments() {
+            const container = document.getElementById('appointmentsList');
+            if (!container) {
+                console.log("الكونتينر غير موجود");
+                return;
+            }
+            
+            const now = new Date();
+            const upcoming = appointments.filter(a => new Date(`${a.date}T${a.time}`) > now);
+            const past = appointments.filter(a => new Date(`${a.date}T${a.time}`) <= now);
+            upcoming.sort((a,b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
+            
+            let html = '';
+            
+            if (upcoming.length === 0 && past.length === 0) {
+                html = '<p style="text-align:center;color:#666;padding:40px;">📭 لا توجد مواعيد مسجلة</p>';
+            } else {
+                if (upcoming.length > 0) {
+                    html += '<h4 style="color:#28a745;margin:15px 0 10px;">🟢 المواعيد القادمة</h4>';
+                    upcoming.forEach(a => {
+                        const appDate = new Date(`${a.date}T${a.time}`);
+                        const minutesLeft = Math.round((appDate - now) / (1000 * 60));
+                        let timeLeft = '';
+                        if (minutesLeft < 60) timeLeft = `⏰ بعد ${minutesLeft} دقيقة`;
+                        else if (minutesLeft < 1440) timeLeft = `⏰ بعد ${Math.round(minutesLeft/60)} ساعة`;
+                        else timeLeft = `⏰ بعد ${Math.round(minutesLeft/1440)} يوم`;
+                        
+                        html += `
+                            <div class="appointment-card">
+                                <div style="flex:1">
+                                    <strong>📌 ${a.title}</strong><br>
+                                    🗓️ ${a.date} | 🕐 ${a.time}<br>
+                                    👤 ${a.clientName}<br>
+                                    ${a.details ? `📝 ${a.details}<br>` : ''}
+                                    <span style="font-size:12px;opacity:0.9;">${timeLeft}</span><br>
+                                    ${a.reminderMinutes > 0 ? `<span style="font-size:11px;">🔔 تذكير قبل ${a.reminderMinutes} دقيقة</span>` : ''}
+                                </div>
+                                <button onclick="deleteAppointment(${a.id})" style="background:#dc3545;border:none;padding:8px 15px;border-radius:8px;color:white;cursor:pointer;">🗑️</button>
+                            </div>
+                        `;
+                    });
+                }
+                
+                if (past.length > 0) {
+                    html += '<h4 style="color:#6c757d;margin:25px 0 10px;">⚫ المواعيد السابقة</h4>';
+                    past.reverse().forEach(a => {
+                        html += `
+                            <div class="appointment-past">
+                                <strong>📌 ${a.title}</strong><br>
+                                🗓️ ${a.date} | 🕐 ${a.time}<br>
+                                👤 ${a.clientName}<br>
+                                ${a.details ? `📝 ${a.details}` : ''}
+                            </div>
+                        `;
+                    });
+                }
+            }
+            
+            container.innerHTML = html;
+        }
+
+        // دوال التعديل والحذف للبيانات الأخرى
+        function editClient(id) {
+            const c = clients.find(c => c.id === id);
+            if (!c) return;
+            const newName = prompt("اسم العميل:", c.name);
+            if (newName && newName.trim()) c.name = newName.trim();
+            const newType = prompt("نوع النشاط:", c.type || '');
+            if (newType !== null) c.type = newType;
+            const newPhone = prompt("رقم التواصل:", c.phone || '');
+            if (newPhone !== null) c.phone = newPhone;
+            const newAddress = prompt("العنوان:", c.address || '');
+            if (newAddress !== null) c.address = newAddress;
+            saveData();
+            displayClients();
+            showToast('✅ تم التعديل', 'تم تعديل بيانات العميل', 'success', false);
+        }
+
+        function deleteClient(id) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذا العميل؟')) {
+                clients = clients.filter(c => c.id !== id);
+                tasks = tasks.filter(t => t.clientId !== id);
+                saveData();
+                displayClients();
+                displayTasks();
+                showToast('🗑️ تم الحذف', 'تم حذف العميل', 'warning', false);
+            }
+        }
+
+        function editTask(id) {
+            const t = tasks.find(t => t.id === id);
+            if (!t) return;
+            const newDate = prompt("تاريخ المهمة (YYYY-MM-DD):", t.date);
+            if (newDate && newDate.trim()) t.date = newDate;
+            const newStatus = prompt("الحالة (progress/completed/delayed):", t.status);
+            if (newStatus && ['progress','completed','delayed'].includes(newStatus)) t.status = newStatus;
+            const newProgress = prompt("نسبة الإنجاز (0-100):", t.progress);
+            if (newProgress && !isNaN(newProgress)) t.progress = parseInt(newProgress);
+            const newNote = prompt("الملاحظة:", t.note || '');
+            if (newNote !== null) t.note = newNote;
+            saveData();
+            displayTasks();
+            showToast('✅ تم التعديل', 'تم تعديل المهمة', 'success', false);
+        }
+
+        function deleteTask(id) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذه المهمة؟')) {
+                tasks = tasks.filter(t => t.id !== id);
+                saveData();
+                displayTasks();
+                showToast('🗑️ تم الحذف', 'تم حذف المهمة', 'warning', false);
+            }
+        }
+
+        function editWeeklyPlan(index) {
+            const p = weeklyPlan[index];
+            if (!p) return;
+            const newDay = prompt("اليوم:", p.day);
+            if (newDay && newDay.trim()) p.day = newDay;
+            const newClient = prompt("العميل:", p.client);
+            if (newClient && newClient.trim()) p.client = newClient;
+            const newPeriod = prompt("الفترة:", p.period);
+            if (newPeriod && newPeriod.trim()) p.period = newPeriod;
+            const newTask = prompt("المهمة:", p.task);
+            if (newTask && newTask.trim()) p.task = newTask;
+            saveData();
+            displayWeeklyPlan();
+            showToast('✅ تم التعديل', 'تم تعديل الالتزام', 'success', false);
+        }
+
+        function deleteWeeklyPlan(index) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذا الالتزام؟')) {
+                weeklyPlan.splice(index,1);
+                saveData();
+                displayWeeklyPlan();
+                showToast('🗑️ تم الحذف', 'تم حذف الالتزام', 'warning', false);
+            }
+        }
+
+        function editSuggestion(index) {
+            const s = suggestions[index];
+            if (!s) return;
+            const newText = prompt("المقترح:", s.text);
+            if (newText && newText.trim()) {
+                s.text = newText.trim();
+                s.date = new Date().toLocaleDateString('ar-EG');
+                saveData();
+                displaySuggestions();
+                showToast('✅ تم التعديل', 'تم تعديل المقترح', 'success', false);
+            }
+        }
+
+        function deleteSuggestion(index) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذا المقترح؟')) {
+                suggestions.splice(index,1);
+                saveData();
+                displaySuggestions();
+                showToast('🗑️ تم الحذف', 'تم حذف المقترح', 'warning', false);
+            }
+        }
+
+        // دوال المهام الشخصية
+        function openPersonalTasksModal() {
+            document.getElementById('personalTasksModal').style.display = 'flex';
+            displayPersonalTasks();
+            updatePersonalStats();
+        }
+        
+        function closePersonalTasksModal() { 
+            document.getElementById('personalTasksModal').style.display = 'none'; 
+        }
+        
+        function addPersonalTask() {
+            const text = document.getElementById('newPersonalTask')?.value.trim();
+            if (!text) { 
+                showToast('⚠️ تنبيه', 'الرجاء إدخال المهمة', 'warning', true); 
+                return; 
+            }
+            const category = document.getElementById('taskCategory')?.value || 'work';
+            const dueDate = document.getElementById('taskDueDate')?.value || '';
+            personalTasks.push({ 
+                id: Date.now(), 
+                text: text, 
+                category: category, 
+                dueDate: dueDate, 
+                completed: false,
+                createdAt: new Date().toLocaleDateString('ar-EG')
+            });
+            saveData();
+            document.getElementById('newPersonalTask').value = '';
+            document.getElementById('taskDueDate').value = '';
+            displayPersonalTasks();
+            updatePersonalStats();
+            showToast('✅ تم الإضافة', `تم إضافة "${text}" إلى مهامك`, 'success', true);
+        }
+        
+        function displayPersonalTasks() {
+            const container = document.getElementById('personalTasksList');
+            if (!container) return;
+            if (personalTasks.length === 0) { 
+                container.innerHTML = '<p style="text-align:center;color:#666;padding:20px;">📭 لا توجد مهام شخصية</p>'; 
+                return; 
+            }
+            let html = '';
+            personalTasks.forEach((task, i) => {
+                const catText = task.category === 'work' ? '💼 عمل' : (task.category === 'personal' ? '🏠 شخصي' : '⚠️ عاجل');
+                const catClass = task.category === 'work' ? 'work-cat' : (task.category === 'personal' ? 'personal-cat' : 'urgent-cat');
+                html += `
+                    <div class="task-item">
+                        <div class="task-text ${task.completed ? 'task-completed' : ''}">
+                            <span class="category-badge ${catClass}">${catText}</span>
+                            <strong>${task.text}</strong>
+                            ${task.dueDate ? `<br><small>📅 استحقاق: ${task.dueDate}</small>` : ''}
+                        </div>
+                        <div class="task-buttons">
+                            <button onclick="togglePersonalTask(${i})" style="background:#28a745;margin-left:5px;padding:5px 10px;">${task.completed ? '↩️' : '✅'}</button>
+                            <button onclick="deletePersonalTask(${i})" style="background:#dc3545;padding:5px 10px;">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+        
+        function togglePersonalTask(i) {
+            if (personalTasks[i]) {
+                personalTasks[i].completed = !personalTasks[i].completed;
+                saveData();
+                displayPersonalTasks();
+                updatePersonalStats();
+                if (personalTasks[i].completed) {
+                    showToast('🎉 أحسنت!', 'تم إكمال المهمة', 'success', true);
+                } else {
+                    showToast('↩️ تم الإعادة', 'تم إعادة المهمة', 'info', false);
+                }
+            }
+        }
+        
+        function deletePersonalTask(i) {
+            if (confirm('⚠️ هل أنت متأكد من حذف هذه المهمة؟')) {
+                const taskName = personalTasks[i].text;
+                personalTasks.splice(i,1);
+                saveData();
+                displayPersonalTasks();
+                updatePersonalStats();
+                showToast('🗑️ تم الحذف', `تم حذف "${taskName}"`, 'warning', false);
+            }
+        }
+        
+        function updatePersonalStats() {
+            const completed = personalTasks.filter(t => t.completed).length;
+            const pending = personalTasks.filter(t => !t.completed).length;
+            const completedEl = document.getElementById('completedTasksCount');
+            const pendingEl = document.getElementById('pendingTasksCount');
+            if (completedEl) completedEl.textContent = completed;
+            if (pendingEl) pendingEl.textContent = pending;
+        }
+
+        // دوال تسجيل الحضور
+        function openTimeModal() {
+            document.getElementById('timeModal').style.display = 'flex';
+            document.getElementById('currentDate').innerHTML = new Date().toLocaleDateString('ar-EG');
+            updateTimeDisplay();
+        }
+        
+        function closeTimeModal() { 
+            document.getElementById('timeModal').style.display = 'none'; 
+        }
+        
+        function checkIn() {
+            const now = new Date();
+            timeRecords.push({ 
+                type: '✅ دخول', 
+                time: now.toLocaleTimeString('ar-EG'), 
+                date: now.toLocaleDateString('ar-EG'), 
+                timestamp: now.getTime() 
+            });
+            saveData();
+            updateTimeDisplay();
+            showToast('🌅 مرحباً!', `سجلت حضورك الساعة ${now.toLocaleTimeString('ar-EG')}`, 'success', true);
+        }
+        
+        function checkOut() {
+            const now = new Date();
+            timeRecords.push({ 
+                type: '❌ خروج', 
+                time: now.toLocaleTimeString('ar-EG'), 
+                date: now.toLocaleDateString('ar-EG'), 
+                timestamp: now.getTime() 
+            });
+            saveData();
+            updateTimeDisplay();
+            showToast('🌙 إلى اللقاء!', `خرجت الساعة ${now.toLocaleTimeString('ar-EG')}`, 'info', true);
+        }
+        
+        function addBreak() {
+            const now = new Date();
+            timeRecords.push({ 
+                type: '☕ استراحة', 
+                time: now.toLocaleTimeString('ar-EG'), 
+                date: now.toLocaleDateString('ar-EG'), 
+                timestamp: now.getTime() 
+            });
+            saveData();
+            updateTimeDisplay();
+            showToast('☕ استراحة!', 'خذ قسطاً من الراحة', 'warning', true);
+        }
+        
+        function updateTimeDisplay() {
+            const recordsDiv = document.getElementById('timeRecordsList');
+            if (!recordsDiv) return;
+            const today = new Date().toLocaleDateString('ar-EG');
+            const todayRecords = timeRecords.filter(r => r.date === today);
+            if (todayRecords.length === 0) {
+                recordsDiv.innerHTML = '<p style="text-align:center;color:#666;">لا توجد سجلات اليوم</p>';
+            } else {
+                let html = '';
+                todayRecords.forEach(r => html += `<div style="padding:8px;border-bottom:1px solid #eee;">🕐 ${r.time} - ${r.type}</div>`);
+                recordsDiv.innerHTML = html;
+            }
+            
+            let todayHours = 0, checkInTime = null;
+            for (let r of todayRecords) {
+                if (r.type === '✅ دخول') checkInTime = r.timestamp;
+                else if (r.type === '❌ خروج' && checkInTime) { 
+                    todayHours += (r.timestamp - checkInTime) / (1000*3600); 
+                    checkInTime = null; 
+                }
+            }
+            const todayHoursEl = document.getElementById('todayHours');
+            if (todayHoursEl) todayHoursEl.textContent = todayHours.toFixed(2);
+            
+            const weekAgo = Date.now() - 7*24*3600*1000;
+            const weekRecords = timeRecords.filter(r => r.timestamp > weekAgo);
+            let weekHours = 0, weekCheckIn = null;
+            for (let r of weekRecords) {
+                if (r.type === '✅ دخول') weekCheckIn = r.timestamp;
+                else if (r.type === '❌ خروج' && weekCheckIn) { 
+                    weekHours += (r.timestamp - weekCheckIn) / (1000*3600); 
+                    weekCheckIn = null; 
+                }
+            }
+            const weekHoursEl = document.getElementById('weekHours');
+            if (weekHoursEl) weekHoursEl.textContent = weekHours.toFixed(2);
+        }
+
+        // دوال الملخص
+        function openSummaryModal() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.status === 'completed').length;
+            const progress = tasks.filter(t => t.status === 'progress').length;
+            const delayed = tasks.filter(t => t.status === 'delayed').length;
+            const avg = total > 0 ? Math.round(tasks.reduce((s,t) => s + t.progress, 0) / total) : 0;
+            
+            const taskSummaryDiv = document.getElementById('taskSummary');
+            if (taskSummaryDiv) {
+                taskSummaryDiv.innerHTML = `
+                    <div class="summary-card"><h4>📋 إجمالي المهام</h4><div class="number">${total}</div></div>
+                    <div class="summary-card" style="background:#28a745"><h4>✅ مكتملة</h4><div class="number">${completed}</div></div>
+                    <div class="summary-card" style="background:#ffc107;color:#333"><h4>🔄 قيد التنفيذ</h4><div class="number">${progress}</div></div>
+                    <div class="summary-card" style="background:#dc3545"><h4>⏳ مؤجلة</h4><div class="number">${delayed}</div></div>
+                    <div class="summary-card" style="background:#17a2b8"><h4>📊 متوسط الإنجاز</h4><div class="number">${avg}%</div></div>
+                `;
+            }
+            
+            const todayHours = document.getElementById('todayHours')?.textContent || '0';
+            const weekHours = document.getElementById('weekHours')?.textContent || '0';
+            const attendanceDiv = document.getElementById('attendanceSummary');
+            if (attendanceDiv) {
+                attendanceDiv.innerHTML = `
+                    <div class="summary-card" style="background:#28a745"><h4>ساعات اليوم</h4><div class="number">${todayHours}</div></div>
+                    <div class="summary-card" style="background:#17a2b8"><h4>ساعات الأسبوع</h4><div class="number">${weekHours}</div></div>
+                    <div class="summary-card" style="background:#6f42c1"><h4>أيام العمل</h4><div class="number">${timeRecords.filter(r => r.type === '✅ دخول').length}</div></div>
+                `;
+            }
+            
+            const summaryBody = document.getElementById('summaryTasksBody');
+            if (summaryBody) {
+                if (tasks.length === 0) {
+                    summaryBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">لا توجد مهام</div></div></td>';
+                } else {
+                    summaryBody.innerHTML = '';
+                    tasks.forEach(t => {
+                        const statusText = t.status === 'completed' ? '✅ مكتملة' : (t.status === 'progress' ? '🔄 قيد التنفيذ' : '⏳ مؤجلة');
+                        summaryBody.innerHTML += `<tr><td>${t.client}</div><td>${t.note || '-'}</div><td>${t.date}</div><td>${statusText}</div><td>${t.progress}%</div></tr>`;
+                    });
+                }
+            }
+            document.getElementById('summaryModal').style.display = 'flex';
+        }
+        
+        function closeSummaryModal() { 
+            document.getElementById('summaryModal').style.display = 'none'; 
+        }
+        
+        function printSummary() {
+            const win = window.open('', '_blank');
+            win.document.write(`
+                <html dir="rtl"><head><meta charset="UTF-8"><title>تقرير شامل</title>
+                <style>
+                    body{font-family:Arial;padding:20px} 
+                    h2{color:#1e3c72}
+                    table{border-collapse:collapse;width:100%;margin:20px 0} 
+                    th,td{border:1px solid #ddd;padding:8px;text-align:right} 
+                    th{background:#f0f0f0}
+                    .signature{margin-top:30px;text-align:left;border-top:1px solid #ddd;padding-top:15px}
+                </style>
+                </head><body>
+                <h2>📊 تقرير شامل</h2>
+                <p>التاريخ: ${new Date().toLocaleDateString('ar-EG')}</p>
+                <h3>📋 المهام</h3>
+                <table>
+                    <thead><tr><th>#</th><th>العميل</th><th>التاريخ</th><th>الحالة</th><th>نسبة الإنجاز</th><th>الملاحظة</th></tr></thead>
+                    <tbody>
+                        ${tasks.map((t,i)=>`<tr><td>${i+1}</td><td>${t.client}</td><td>${t.date}</td><td>${t.status === 'completed' ? 'مكتملة' : (t.status === 'progress' ? 'قيد التنفيذ' : 'مؤجلة')}</td><td>${t.progress}%</td><td>${t.note || '-'}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+                <div class="signature">
+                    <strong>أديب ألسروري</strong><br>
+                    استشاري تنفيذ أنظمة محاسبية<br>
+                    قسم الاستشارات والتنفيذ
+                </div>
+                </body></html>
+            `);
+            win.document.close();
+            win.print();
+        }
+
+        // دوال التبويب
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            const targetTab = document.getElementById(tabName);
+            if (targetTab) targetTab.classList.add('active');
+            if (event && event.target) event.target.classList.add('active');
+            if (tabName === 'appointments') {
+                displayAppointments();
+            }
+        }
+        
+        function printReport() {
+            const win = window.open('', '_blank');
+            win.document.write(`
+                <html dir="rtl"><head><meta charset="UTF-8"><title>التقرير الأسبوعي</title>
+                <style>
+                    body{font-family:Arial;padding:20px}
+                    h2{color:#1e3c72}
+                    table{border-collapse:collapse;width:100%;margin:20px 0}
+                    th,td{border:1px solid #ddd;padding:8px;text-align:right}
+                    th{background:#f0f0f0}
+                </style>
+                </head><body>
+                <h2>تقرير الإنجاز الأسبوعي</h2>
+                <p>التاريخ: ${new Date().toLocaleDateString('ar-EG')}</p>
+                <h3>المهام</h3>
+                <table>
+                    <thead><tr><th>#</th><th>العميل</th><th>التاريخ</th><th>الحالة</th><th>نسبة الإنجاز</th><th>الملاحظة</th></tr></thead>
+                    <tbody>
+                        ${tasks.map((t,i)=>`<tr><td>${i+1}</td><td>${t.client}</td><td>${t.date}</td><td>${t.status === 'completed' ? 'مكتملة' : (t.status === 'progress' ? 'قيد التنفيذ' : 'مؤجلة')}</td><td>${t.progress}%</td><td>${t.note || '-'}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+                <h3>الخطة الأسبوعية</h3>
+                <table>
+                    <thead><tr><th>اليوم</th><th>العميل</th><th>الفترة</th><th>المهمة</th></tr></thead>
+                    <tbody>
+                        ${weeklyPlan.map(p=>`<tr><td>${p.day}</td><td>${p.client}</td><td>${p.period}</td><td>${p.task}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+                </body></html>
+            `);
+            win.document.close();
+            win.print();
+        }
+
+        // استمارات الإضافة
+        document.getElementById('clientForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('clientName').value.trim();
+            if (!name) { showToast('⚠️ تنبيه', 'الرجاء إدخال اسم العميل', 'warning', true); return; }
+            clients.push({ 
+                id: Date.now(), 
+                name: name, 
+                type: document.getElementById('clientType').value, 
+                phone: document.getElementById('clientPhone').value, 
+                address: document.getElementById('clientAddress').value 
+            });
+            saveData();
+            displayClients();
+            e.target.reset();
+            showToast('✅ تم الإضافة', `تم إضافة العميل ${name}`, 'success', true);
+        });
+        
+        document.getElementById('taskForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const clientId = parseInt(document.getElementById('taskClient').value);
+            const client = clients.find(c => c.id === clientId);
+            if (!client) { showToast('⚠️ تنبيه', 'الرجاء اختيار عميل', 'warning', true); return; }
+            tasks.push({ 
+                id: Date.now(), 
+                clientId: clientId, 
+                client: client.name, 
+                date: document.getElementById('taskDate').value, 
+                status: document.getElementById('taskStatus').value, 
+                progress: parseInt(document.getElementById('taskProgress').value), 
+                note: document.getElementById('taskNote').value 
+            });
+            saveData();
+            displayTasks();
+            e.target.reset();
+            showToast('✅ تم الإضافة', 'تم إضافة المهمة', 'success', true);
+        });
+        
+        document.getElementById('weeklyPlanForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const clientId = parseInt(document.getElementById('planClient').value);
+            const client = clients.find(c => c.id === clientId);
+            if (!client) { showToast('⚠️ تنبيه', 'الرجاء اختيار عميل', 'warning', true); return; }
+            weeklyPlan.push({ 
+                day: document.getElementById('planDay').value, 
+                client: client.name, 
+                period: document.getElementById('planPeriod').value, 
+                task: document.getElementById('planTask').value 
+            });
+            saveData();
+            displayWeeklyPlan();
+            e.target.reset();
+            showToast('✅ تم الإضافة', 'تم إضافة الالتزام', 'success', true);
+        });
+        
+        document.getElementById('suggestionForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = document.getElementById('newSuggestion').value.trim();
+            if (!text) { showToast('⚠️ تنبيه', 'الرجاء إدخال المقترح', 'warning', true); return; }
+            suggestions.push({ 
+                text: text, 
+                date: new Date().toLocaleDateString('ar-EG') 
+            });
+            saveData();
+            displaySuggestions();
+            e.target.reset();
+            showToast('💡 تم الإضافة', 'تم إضافة المقترح', 'success', true);
+        });
+        
+        // استمارة المواعيد - تم إصلاحها بالكامل
+        const appointmentForm = document.getElementById('appointmentForm');
+        if (appointmentForm) {
+            appointmentForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                console.log("تم الضغط على زر تسجيل الموعد");
+                
+                const title = document.getElementById('appointmentTitle').value.trim();
+                const date = document.getElementById('appointmentDate').value;
+                const time = document.getElementById('appointmentTime').value;
+                const clientId = document.getElementById('appointmentClient').value;
+                const details = document.getElementById('appointmentDetails').value;
+                const reminderMinutes = document.getElementById('reminderMinutes').value;
+                
+                console.log("البيانات:", {title, date, time, clientId, details, reminderMinutes});
+                
+                if (!title) {
+                    showToast('⚠️ تنبيه', 'الرجاء إدخال عنوان الموعد', 'warning', true);
+                    return;
+                }
+                if (!date) {
+                    showToast('⚠️ تنبيه', 'الرجاء اختيار التاريخ', 'warning', true);
+                    return;
+                }
+                if (!time) {
+                    showToast('⚠️ تنبيه', 'الرجاء اختيار الوقت', 'warning', true);
+                    return;
+                }
+                
+                addAppointment(title, date, time, clientId, details, reminderMinutes);
+                this.reset();
+            });
+        } else {
+            console.log("نموذج المواعيد غير موجود!");
+        }
+
+        // تشغيل التطبيق
+        loadData();
+        displayClients();
+        displayTasks();
+        displayWeeklyPlan();
+        displaySuggestions();
+        displayAppointments();
+        
+        console.log("تم تحميل الصفحة بالكامل، عدد المواعيد:", appointments.length);
+    </script>
+</body>
+</html>
